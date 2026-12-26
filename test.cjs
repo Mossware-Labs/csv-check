@@ -13,7 +13,7 @@ for (const sector of sectors) {
     count++
   }
 }
-assert.equal(count, 1000)
+assert.equal(count, 2500)
 const spec = schema(sectors[0],jobs[0])
 const header = spec.headers.join(',') + '\n'
 const test = row => validate('\uFEFF'+header+row,spec).errors

@@ -8,7 +8,7 @@ Check a spreadsheet export before moving sales or operations records into a new 
 2. Choose an industry and process. Download the synthetic sample for the expected column order.
 3. Replace the sample row with your records. Choose the UTF-8 CSV and select **Check file**. The browser shows up to 20 issues at a time.
 
-There are 25 layouts per industry across 40 industries. They use the same columns as the [Mossware Labs business templates](https://www.mosswarelabs.com/templates/). These are staging layouts. Map the fields and import a single test record in your destination system before attempting a batch.
+There are 25 layouts per industry across 100 industries. They use the same columns as the [Mossware Labs business templates](https://www.mosswarelabs.com/templates/). These are staging layouts. Map the fields and import a single test record in your destination system before attempting a batch.
 
 ## Try a packaging quote
 
