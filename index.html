@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>CSV check · Mossware Labs</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f7ee;margin:0;color:#133a21;font:16px/1.55 system-ui,sans-serif}
+main{max-width:850px;margin:auto;padding:6vh 5vw}h1{margin:18px 0;font-weight:600;letter-spacing:-.055em;font-size:clamp(34px,5vw,54px);line-height:1}
+b{letter-spacing:.08em;font-size:13px}label{display:block;font-weight:600}
+p{max-width:62ch}section{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:28px 0 16px}
+select,input,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #9cb299;min-width:0}
+input,select{display:block;margin-top:6px;width:100%;background:white;color:inherit}
+input{font-size:14px}a{color:inherit;text-underline-offset:4px}
+button{background:#123e27;color:white;cursor:pointer;border:none;padding:11px 20px;border-radius:30px;font-weight:600}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin:20px 0}
+output{display:block;background:#e1f0d5;padding:16px 20px;border-radius:10px;white-space:pre-line}
+output[data-error=true]{background:#ffecd2;color:#733210}
+small{display:block;overflow-wrap:anywhere;margin-bottom:22px;color:#3c6049}
+@media(max-width:620px){section{display:block}label{margin-top:14px}}
+</style>
+<script defer src="catalog.js"></script>
+<script defer src="validate.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body><main>
+<b>MOSSWARE LABS</b>
+<h1>Check a CSV before import</h1>
+<p>Choose a layout, download an example and try your own records. Everything runs on this device. No upload or account is needed.</p>
+<section><label>Industry<select id="industry"></select></label><label>Process<select id="job"></select></label></section>
+<small id="columns"></small>
+<label>CSV file (UTF-8, up to 5 MiB)<input id="file" type="file" accept=".csv,text/csv"></label>
+<nav><button id="check">Check file</button><a id="sampleLink">Download sample</a></nav>
+<output aria-live="polite" id="status">Select a file to check its structure, references and numeric field.</output>
+<p>Use this for formatting checks. Confirm field mappings and test one record in the destination system before importing a batch.</p>
+</main></body></html>

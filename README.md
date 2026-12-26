@@ -1,0 +1,47 @@
+# CSV Check
+
+Check a spreadsheet export before moving sales or operations records into a new system. Open `index.html` locally or run the Node.js command below. Neither requires an account, a network connection, a package install or a file upload.
+
+## Use the browser version
+
+1. [Download the ZIP](https://github.com/Mossware-Labs/csv-check/archive/refs/heads/main.zip), extract it, and open `index.html` in a browser. Keep the JavaScript files alongside it.
+2. Choose an industry and process. Download the synthetic sample for the expected column order.
+3. Replace the sample row with your records. Choose the UTF-8 CSV and select **Check file**. The browser shows up to 20 issues at a time.
+
+There are 25 layouts per industry across 40 industries. They use the same columns as the [Mossware Labs business templates](https://www.mosswarelabs.com/templates/). These are staging layouts. Map the fields and import a single test record in your destination system before attempting a batch.
+
+## Try a packaging quote
+
+A quote can change when the board grade or die line changes. Use a separate reference for each revision so a new discount never silently overwrites the old quote.
+
+```csv
+Reference,Item or service,Board grade,Die line,Quote revision,Owner,Discount percent
+QA-102,printed cartons,E flute,BX-28 revision C,R2,Sales manager,12
+QA-103,"printed cartons, large",B flute,BX-40 revision A,R1,Sales manager,7.5
+```
+
+The example passes. Change the second reference to `QA-102` to get a duplicate warning. Use `12` for a 12% discount. The related [approval rule simulator](https://www.mosswarelabs.com/templates/packaging/quote-approval-workflow/) lets you test when a manager should review a quote and copy the formula into H2.
+
+## Command line
+
+Use Node.js 20 or later. Run the commands from this directory.
+
+```sh
+node check.cjs --list
+node check.cjs packaging quote-approval --sample > example.csv
+node check.cjs packaging quote-approval example.csv
+node test.cjs
+```
+
+The CLI returns JSON with a record count and format errors. Exit codes are 0 for success, 1 for a validation failure and 2 for an invalid command or unreadable file. File paths may appear in local I/O errors. Do not include customer records in issue reports or commits.
+
+## What it checks
+
+- UTF-8, comma-separated files up to 5 MiB. Quoted commas, embedded line breaks and escaped double quotes are supported.
+- Seven required columns in the specified order. The first record is the header. Whitespace around values is trimmed.
+- Nonempty values and a case-sensitive unique reference within the file. Reported record numbers count the header as record 1.
+- A non-negative number in the final field, using a decimal point if needed.
+
+The checker does not verify business limits, dates, existing database records or spreadsheet formula safety. Only open spreadsheet files from trusted sources. The output does not modify your original file.
+
+For the rest of the migration, see [Moving from Excel to a CRM](https://www.mosswarelabs.com/guides/excel-to-crm/).
