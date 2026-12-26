@@ -22,6 +22,10 @@ QA-103,"printed cartons, large",B flute,BX-40 revision A,R1,Sales manager,7.5
 
 The example passes. Change the second reference to `QA-102` to get a duplicate warning. Use `12` for a 12% discount. The related [approval rule simulator](https://www.mosswarelabs.com/templates/packaging/quote-approval-workflow/) lets you test when a manager should review a quote and copy the formula into H2.
 
+## Check a batch in n8n
+
+The [quote review workflow](./n8n/README.md) checks a packaging CSV, holds both copies of a repeated reference and separates discount exceptions from ordinary quotes. Run the seven fictional records at two limits to see how the routing changes. It needs no external accounts or CRM credentials.
+
 ## Command line
 
 Use Node.js 20 or later. Run the commands from this directory.

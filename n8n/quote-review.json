@@ -1,0 +1,265 @@
+{
+  "name": "Check quote CSVs for duplicate references and route discount exceptions",
+  "nodes": [
+    {
+      "name": "Run quote check",
+      "id": "5764e3d2-16ad-4d0f-9669-000000000001",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        100
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Paste CSV and set review limit",
+      "id": "5764e3d2-16ad-4d0f-9669-000000000002",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        230,
+        100
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5764e3d2-16ad-4d0f-9669-000000000021",
+              "name": "csv",
+              "type": "string",
+              "value": "Reference,Item or service,Board grade,Die line,Quote revision,Owner,Discount percent\nQA-102,Printed cartons,E flute,BX-28,R2,Sales manager,12\nQA-103,\"Cartons, large\",B flute,BX-40,R1,Sales manager,10\nQA-104,Mailer boxes,E flute,MB-10,R1,Sales coordinator,7.5\nQA-105,Shipping boxes,B flute,SB-08,R1,Sales coordinator,5\nQA-105,Shipping boxes,B flute,SB-08,R2,Sales coordinator,6\nQA-106,Display cases,E flute,DC-02,R1,,8\nQA-107,Mailers,B flute,ML-25,R1,Sales manager,105"
+            },
+            {
+              "id": "5764e3d2-16ad-4d0f-9669-000000000022",
+              "name": "limit",
+              "type": "number",
+              "value": 10
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Check columns and classify discounts",
+      "id": "5764e3d2-16ad-4d0f-9669-000000000003",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        100
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "function parse(text) {\n  const rows = []\n  let row = [], cell = '', quoted = false, closed = false\n  text = text.replace(/^\\uFEFF/, '').replace(/\\r\\n?/g, '\\n').replace(/\\n+$/, '')\n  for (let i = 0; i <= text.length; i++) {\n    const c = text[i] ?? '\\n'\n    if (quoted) {\n      if (c !== '\"') cell += c\n      else if (text[i+1] === '\"') { cell += '\"'; i++ }\n      else { quoted = false; closed = true }\n    } else if (c === ',' || c === '\\n') {\n      row.push(cell.trim())\n      cell = ''\n      closed = false\n      if (c === '\\n') { rows.push(row); row = [] }\n    } else if (closed || (c === '\"' && cell)) {\n      throw Error('Record ' + (rows.length+1) + ' has a misplaced quotation mark.')\n    } else if (c === '\"') quoted = true\n    else cell += c\n  }\n  if (quoted) throw Error('Unclosed quoted field in record ' + (rows.length+1) + '.')\n  return rows\n}\n\nconst {csv, limit} = $input.first().json;\nif (typeof csv !== 'string' || csv.length > 500000) throw Error('Use CSV text of at most 500,000 characters.');\nif (typeof limit !== 'number' || !Number.isFinite(limit) || limit < 0 || limit > 100) throw Error('Set a numeric review limit from 0 to 100.');\nconst expected = [\"Reference\",\"Item or service\",\"Board grade\",\"Die line\",\"Quote revision\",\"Owner\",\"Discount percent\"];\nconst [header,...rows] = parse(csv);\nif (header.length !== expected.length || expected.some((h,i) => header[i] !== h)) {\n  throw Error('Expected columns in this order: '+expected.join(', '));\n}\nif (!rows.length || rows.length > 5000) throw Error('Include between 1 and 5,000 records.');\n// Count all references first so the first copy of a duplicate cannot slip through.\nconst counts = new Map();\nfor (const row of rows) if (row[0]) counts.set(row[0],(counts.get(row[0]) || 0)+1);\nreturn rows.map((row,i)=>{\n  const issues=[];\n  if (row.length !== header.length) issues.push('Expected seven columns');\n  header.forEach((field,k)=>{ if (!row[k]) issues.push('Missing '+field); });\n  if (counts.get(row[0])>1) issues.push('Duplicate reference');\n  const valid=/^\\d+(?:\\.\\d+)?$/.test(row[6] || '') && Number(row[6]) <= 100;\n  if (row[6] && !valid) issues.push('Use a percentage from 0 to 100 without a percent sign');\n  const discount=valid ? Number(row[6]) : null;\n  const route=issues.length ? 'repair' : discount > limit ? 'review' : 'standard';\n  return {json:{record:i+2,reference:row[0] || '',revision:row[4] || '',owner:row[5] || '',\n    discount,limit,route,issues},pairedItem:{item:0}};\n});"
+      }
+    },
+    {
+      "name": "Needs correction?",
+      "id": "5764e3d2-16ad-4d0f-9669-000000000004",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        730,
+        100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5764e3d2-16ad-4d0f-9669-000000000104",
+              "leftValue": "={{ $json.route }}",
+              "rightValue": "repair",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Above limit?",
+      "id": "5764e3d2-16ad-4d0f-9669-000000000005",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        970,
+        230
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5764e3d2-16ad-4d0f-9669-000000000105",
+              "leftValue": "={{ $json.route }}",
+              "rightValue": "review",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "name": "Fix source rows",
+      "id": "5764e3d2-16ad-4d0f-9669-000000000006",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        970,
+        -55
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Manager review",
+      "id": "5764e3d2-16ad-4d0f-9669-000000000007",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1220,
+        120
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Standard checks",
+      "id": "5764e3d2-16ad-4d0f-9669-000000000008",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1220,
+        340
+      ],
+      "parameters": {}
+    },
+    {
+      "name": "Start here",
+      "id": "5764e3d2-16ad-4d0f-9669-000000000009",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        -290
+      ],
+      "parameters": {
+        "content": "## Check a quote batch before import\nRun once with the included fictional records. Then open **Paste CSV and set review limit**. Paste plain CSV with the exact header shown and set the limit as a number. Use 12 for 12%.\n\nKeep one reference per revision. Remove customer details from test data. Execution history may retain inputs.",
+        "width": 665,
+        "height": 265,
+        "color": 5
+      }
+    },
+    {
+      "name": "Read results",
+      "id": "5764e3d2-16ad-4d0f-9669-000000000010",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        710,
+        -385
+      ],
+      "parameters": {
+        "content": "## What to expect at a limit of 10\n**Fix source rows** · Four records, including both copies of QA-105.\n\n**Manager review** · QA-102 exceeds the limit.\n\n**Standard checks** · QA-103 equals the limit and QA-104 falls below it.\n\nThe workflow stops at each output. It never sends messages, approves a quote or writes to a CRM.",
+        "width": 650,
+        "height": 265,
+        "color": 4
+      }
+    }
+  ],
+  "connections": {
+    "Run quote check": {
+      "main": [
+        [
+          {
+            "node": "Paste CSV and set review limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Paste CSV and set review limit": {
+      "main": [
+        [
+          {
+            "node": "Check columns and classify discounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check columns and classify discounts": {
+      "main": [
+        [
+          {
+            "node": "Needs correction?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs correction?": {
+      "main": [
+        [
+          {
+            "node": "Fix source rows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Above limit?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Above limit?": {
+      "main": [
+        [
+          {
+            "node": "Manager review",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Standard checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

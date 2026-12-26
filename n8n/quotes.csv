@@ -1,0 +1,8 @@
+Reference,Item or service,Board grade,Die line,Quote revision,Owner,Discount percent
+QA-102,Printed cartons,E flute,BX-28,R2,Sales manager,12
+QA-103,"Cartons, large",B flute,BX-40,R1,Sales manager,10
+QA-104,Mailer boxes,E flute,MB-10,R1,Sales coordinator,7.5
+QA-105,Shipping boxes,B flute,SB-08,R1,Sales coordinator,5
+QA-105,Shipping boxes,B flute,SB-08,R2,Sales coordinator,6
+QA-106,Display cases,E flute,DC-02,R1,,8
+QA-107,Mailers,B flute,ML-25,R1,Sales manager,105
