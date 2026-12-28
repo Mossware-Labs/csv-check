@@ -1,7 +1,7 @@
 'use strict'
 
 // Matching operates on logical CSV records, including quoted, multiline values.
-function parse(text) {
+function parse(text, {exactKeys = false} = {}) {
   const rows = []
   let row = [], cell = '', quoted = false, closed = false
   text = text.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\n+$/, '')
@@ -12,10 +12,15 @@ function parse(text) {
       else if (text[i+1] === '"') { cell += '"'; i++ }
       else { quoted = false; closed = true }
     } else if (c === ',' || c === '\n') {
-      row.push(cell.trim())
+      row.push(exactKeys ? cell : cell.trim())
+      if (exactKeys && row.length > 2) throw Error('Expected two columns in record ' + (rows.length+1) + '.')
       cell = ''
       closed = false
-      if (c === '\n') { rows.push(row); row = [] }
+      if (c === '\n') {
+        if (exactKeys && rows.length > 50000) throw Error('Use up to 50,000 deals per file.')
+        rows.push(row)
+        row = []
+      }
     } else if (closed || (c === '"' && cell)) {
       throw Error('Record ' + (rows.length+1) + ' has a misplaced quotation mark.')
     } else if (c === '"') quoted = true
@@ -70,4 +75,54 @@ function validate(text, spec) {
   return {rows: rows.length, errors}
 }
 
-if (typeof module !== 'undefined') module.exports = {validate, sample, schema}
+// Compare original keys after any destination IDs have been mapped back.
+// A repeated deal key on either side makes the pairing ambiguous.
+function compareLinks(before, after) {
+  const errors = []
+  function read(text, label) {
+    let rows
+    try { rows = parse(text, {exactKeys:true}) }
+    catch (error) { errors.push(label + ' — ' + error.message); return null }
+    const header = rows.shift()
+    if (header.length !== 2 || header[0] !== 'Deal key' || header[1] !== 'Contact key') {
+      errors.push(label + ' — Expected Deal key,Contact key in record 1.')
+      return null
+    }
+    if (!rows.length) errors.push(label + ' — No data records.')
+    const deals = new Map()
+    for (const [index, fields] of rows.entries()) {
+      const n = index + 2
+      const issue = message => errors.push(label + ' record ' + n + ' — ' + message)
+      if (fields.length !== 2) { issue('Expected two columns.'); continue }
+      const [id, contact] = fields
+      if (!id.trim()) { issue('Missing deal key.'); continue }
+      if (id !== id.trim()) { issue('Check spaces around the deal key.'); continue }
+      if (deals.has(id)) {
+        issue('Duplicate deal key from record ' + deals.get(id).n + '.')
+        continue
+      }
+      deals.set(id, {n, contact})
+      if (contact !== contact.trim()) issue('Check spaces around the contact key.')
+    }
+    return deals
+  }
+  const original = read(before, 'Source')
+  const returned = read(after, 'Export')
+  if (errors.length) return {compared:false, errors}
+  let retained = 0
+  for (const [id, {n,contact}] of original) {
+    const other = returned.get(id)
+    if (!contact) errors.push('Source record ' + n + ' — Missing source link.')
+    if (!other) { errors.push('Source record ' + n + ' — Deal missing from export.'); continue }
+    const label = 'Source record ' + n + ', export record ' + other.n + ' — '
+    if (!other.contact) errors.push(label + 'Link missing.')
+    else if (contact && contact !== other.contact) errors.push(label + 'Wrong contact.')
+    else if (contact) retained++
+  }
+  for (const [id, {n}] of returned) {
+    if (!original.has(id)) errors.push('Export record ' + n + ' — Unexpected deal.')
+  }
+  return {compared:true, source:original.size, exported:returned.size, retained, errors}
+}
+
+if (typeof module !== 'undefined') module.exports = {validate, sample, schema, compareLinks}

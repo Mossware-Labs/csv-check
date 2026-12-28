@@ -48,3 +48,48 @@ get('check').onclick = async () => {
     result.textContent = error.message
   }
 }
+
+const comparison = get('comparison'), reportLink = get('report')
+const defaultMessage = comparison.textContent
+let runId = 0
+function clearComparison() {
+  runId++
+  if (!reportLink.hidden) URL.revokeObjectURL(reportLink.href)
+  reportLink.hidden = true
+  reportLink.removeAttribute('href')
+  comparison.textContent = defaultMessage
+  comparison.dataset.error = false
+}
+get('source').onchange = get('export').onchange = clearComparison
+async function readLocal(id) {
+  const selectedFile = get(id).files[0]
+  if (!selectedFile) throw Error('Choose both CSV files first.')
+  if (selectedFile.size > 5 * 1024 * 1024) throw Error('Each file must be at most 5 MiB.')
+  const bytes = await selectedFile.arrayBuffer()
+  return new TextDecoder('utf-8', {fatal:true}).decode(bytes)
+}
+get('compare').onclick = async () => {
+  clearComparison()
+  const current = runId
+  try {
+    const files = await Promise.all(['source','export'].map(readLocal))
+    if (current !== runId) return
+    const audit = compareLinks(...files)
+    const summary = audit.compared
+      ? 'Source deals ' + audit.source + ' · Export deals ' + audit.exported + ' · Links retained ' + audit.retained
+      : 'Comparison paused. Fix the file issues and try again.'
+    const issues = audit.errors
+    comparison.dataset.error = !!issues.length
+    comparison.textContent = summary + (issues.length
+      ? '\nIssues found ' + issues.length + (issues.length>20 ? ' (first 20 shown)' : '') + '\n' + issues.slice(0,20).join('\n')
+      : '\nAll deal and contact keys match.')
+    if (issues.length) {
+      reportLink.href = URL.createObjectURL(new Blob([[summary,...issues].join('\n')], {type:'text/plain;charset=utf-8'}))
+      reportLink.hidden = false
+    }
+  } catch (error) {
+    if (current !== runId) return
+    comparison.dataset.error = true
+    comparison.textContent = error.message
+  }
+}

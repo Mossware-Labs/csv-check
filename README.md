@@ -10,6 +10,29 @@ Check a spreadsheet export before moving sales or operations records into a new 
 
 There are 25 layouts per industry across 100 industries. They use the same columns as the [Mossware Labs business templates](https://www.mosswarelabs.com/templates/). These are staging layouts. Map the fields and import a single test record in your destination system before attempting a batch.
 
+## Check deal and contact links after a CRM migration
+
+Four deals went into a CRM and four came back. Did each deal keep its buyer? Open **Compare deal and contact links** in the browser version and choose [the source](./examples/source.csv) and [the export](./examples/export.csv). Both files are fictional. You can also run this example from the repository root.
+
+```sh
+node check.cjs --links examples/source.csv examples/export.csv
+```
+
+Only one link matches. The example intentionally exits with code 1. The rows are in different orders, so the checker pairs them by deal key.
+
+| Deal | Source contact | Export contact | Finding |
+|---|---|---|---|
+| D-81 | C-15 | C-15 | Link retained |
+| D-82 | C-15 | C-71 | Wrong contact |
+| D-83 | C-06 | Empty | Link missing |
+| D-84 | Empty | C-13 | Missing source link |
+
+Try the same records in the [Excel deal and contact link audit](https://www.mosswarelabs.com/excel-crm/deal-contact-links/). Change the returned contact for D-82 to C-15 and check that the two other issues remain.
+
+For your own test, make two UTF-8 CSVs with the header `Deal key,Contact key` and one row per deal. Use the same original identifiers on both sides. If your new CRM assigns IDs, map them back before running the comparison. Check each contact role separately. Keep keys as text so [leading zeros survive the export](https://www.mosswarelabs.com/excel-crm/preserve-ids/).
+
+The limit is 5 MiB and 50,000 deals per file. An invalid layout, blank deal key, duplicate deal key or surrounding whitespace pauses comparison. Keys are case-sensitive. Contact keys may repeat across different deals. The browser can save a plain text report of all issues using record numbers, without including file names or field values. The header is record 1. A match checks the relationship only.
+
 ## Try a packaging quote
 
 A quote can change when the board grade or die line changes. Use a separate reference for each revision so a new discount never silently overwrites the old quote.
@@ -39,7 +62,7 @@ node test.cjs
 
 The CLI returns JSON with a record count and format errors. Exit codes are 0 for success, 1 for a validation failure and 2 for an invalid command or unreadable file. File paths may appear in local I/O errors. Do not include customer records in issue reports or commits.
 
-## What it checks
+## What the single-file industry check covers
 
 - UTF-8, comma-separated files up to 5 MiB. Quoted commas, embedded line breaks and escaped double quotes are supported.
 - Seven required columns in the specified order. The first record is the header. Whitespace around values is trimmed.
