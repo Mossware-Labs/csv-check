@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'">
-<title>CSV check · Mossware Labs</title>
+<title>Offline CSV checker for CRM imports · Mossware Labs</title>
 <style>
 *{box-sizing:border-box}body{background:#f5f7ee;margin:0;color:#133a21;font:16px/1.55 system-ui,sans-serif}
 main{max-width:850px;margin:auto;padding:6vh 5vw}h1{margin:18px 0;font-weight:600;letter-spacing:-.055em;font-size:clamp(34px,5vw,54px);line-height:1}
@@ -23,6 +23,16 @@ summary{cursor:pointer;font-weight:650}details section{grid-template-columns:rep
 details p{margin-bottom:8px}details small{margin:10px 0}
 details nav{margin:14px 0}details button{margin-bottom:14px}
 @media(max-width:620px){section{display:block}label{margin-top:14px}}
+#practice{background:#e6efdc;border-radius:16px;padding:20px;margin:24px 0}
+h2{margin:4px 0 12px;letter-spacing:-.04em;line-height:1.25;font-size:24px}
+#practice p{margin:10px 0}
+#practice output{padding:12px 0;background:none;font-weight:650}
+#practice label{display:flex;gap:10px;align-items:baseline;cursor:pointer;border-top:1px solid #becfb2;padding:11px 0;margin:0;font-size:15px;font-weight:500}
+#practice input{flex:none;margin:0;width:18px;height:18px;accent-color:#123e27}
+#practice small{margin:10px 0}
+#practice button{margin:6px 0}
+footer{border-top:1px solid #cad4c6;margin-top:28px;padding-top:18px}
+@media(max-width:450px){#practice{padding:15px}h2{font-size:21px}}
 </style>
 <script defer src="catalog.js"></script>
 <script defer src="validate.js"></script>
@@ -32,6 +42,21 @@ details nav{margin:14px 0}details button{margin-bottom:14px}
 <b>MOSSWARE LABS</b>
 <h1>Check a CSV before import</h1>
 <p>Choose a layout, download an example and try your own records. Everything runs on this device. No upload or account is needed.</p>
+<div id="practice">
+<b>CRM MIGRATION EXERCISE</b>
+<h2>Four deals went in. Four came back. Did the buyers match?</h2>
+<p>Try a fictional export with one wrong contact and two gaps. Your own files stay separate.</p>
+<button id="trySample" type="button" aria-expanded="false" aria-controls="exercise">Check the example</button>
+<div id="exercise" hidden>
+<output id="score" role="status" aria-live="polite"></output>
+<p>D-81 already matches. Apply each correction to see what changes.</p>
+<label><input id="wrong" type="checkbox">D-82 · Replace C-71 with the original buyer C-15 in the export.</label>
+<label><input id="missing" type="checkbox">D-83 · Restore the missing export link to C-06 from the source.</label>
+<label><input id="blank" type="checkbox">D-84 · The original order confirms C-13. Fill the blank in the source.</label>
+<small>Confirm the buyer independently before fixing a blank source. A value in the new CRM alone cannot prove it is right.</small>
+<button id="restart" type="button">Reset example</button>
+</div>
+</div>
 <details id="links">
 <summary>Compare deal and contact links after a CRM import</summary>
 <p>Export the same deals before and after the move. Use one row per deal with the original IDs in both files. Row order can change.</p>
@@ -46,10 +71,17 @@ details nav{margin:14px 0}details button{margin-bottom:14px}
 <nav aria-label="Review issues"><a id="report" download="link-issues.txt" hidden>Save all issues as text</a></nav>
 <small>The report shows record numbers and issues only. The header counts as record 1. Resolve duplicate deal keys before comparing.</small>
 </details>
+<h2>Check one file against a layout</h2>
 <section><label>Industry<select id="industry"></select></label><label>Process<select id="job"></select></label></section>
 <small id="columns"></small>
 <label>CSV file (UTF-8, up to 5 MiB)<input id="file" type="file" accept=".csv,text/csv"></label>
 <nav><button id="check">Check file</button><a id="sampleLink">Download sample</a></nav>
 <output aria-live="polite" id="status">Select a file to check its structure, references and numeric field.</output>
 <p>Use this for formatting checks. Confirm field mappings and test one record in the destination system before importing a batch.</p>
-</main></body></html>
+<footer><b>ONLINE RESOURCES</b>
+<nav aria-label="Online resources">
+<a rel="noreferrer" href="https://www.mosswarelabs.com/excel-crm/deal-contact-links/">Excel workbook</a>
+<a rel="noreferrer" href="https://www.mosswarelabs.com/guides/excel-to-crm/">CRM migration guide</a>
+<a rel="noreferrer" href="https://www.mosswarelabs.com/services/crm-systems/">CRM setup help</a></nav>
+<small>These links open Mossware Labs online. They do not include file data.</small>
+</footer></main></body></html>

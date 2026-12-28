@@ -1,11 +1,15 @@
-# CSV Check
+# CSV Check for CRM imports
 
-Check a spreadsheet export before moving sales or operations records into a new system. Open `index.html` locally or run the Node.js command below. Neither requires an account, a network connection, a package install or a file upload.
+Check a CSV before importing it, then compare two exports to catch deals linked to the wrong buyer. Works offline in a browser or on the Node.js command line. Files stay on your device.
+
+**[Download the offline checker (ZIP)](https://github.com/Mossware-Labs/csv-check/raw/refs/heads/main/download/Mossware-CSV-Check.zip)**
+
+Extract the single HTML file and open it in a browser. Select **Check the example** to see how all four deals can survive migration while just one buyer link matches. Try each correction. The exercise uses fictional records and leaves your files alone.
 
 ## Use the browser version
 
-1. [Download the ZIP](https://github.com/Mossware-Labs/csv-check/archive/refs/heads/main.zip), extract it, and open `index.html` in a browser. Keep the JavaScript files alongside it.
-2. Choose an industry and process. Download the synthetic sample for the expected column order.
+1. To compare two exports, open **Compare deal and contact links** and choose the original and returned files. The [example below](#check-deal-and-contact-links-after-a-crm-migration) explains the column names.
+2. To check one file, choose an industry and process. Download a sample for the expected column order.
 3. Replace the sample row with your records. Choose the UTF-8 CSV and select **Check file**. The browser shows up to 20 issues at a time.
 
 There are 25 layouts per industry across 100 industries. They use the same columns as the [Mossware Labs business templates](https://www.mosswarelabs.com/templates/). These are staging layouts. Map the fields and import a single test record in your destination system before attempting a batch.
@@ -72,3 +76,10 @@ The CLI returns JSON with a record count and format errors. Exit codes are 0 for
 The checker does not verify business limits, dates, existing database records or spreadsheet formula safety. Only open spreadsheet files from trusted sources. The output does not modify your original file.
 
 For the rest of the migration, see [Moving from Excel to a CRM](https://www.mosswarelabs.com/guides/excel-to-crm/).
+
+
+## Rebuild the offline edition
+
+From the repository root, run `node test.cjs`, then `python3 package.py` to rebuild the download after a change. Run `python3 package.py --check` to verify that the ZIP contains only the current browser edition. This needs Python 3 and Node.js, with no third-party packages. The source version also works by opening `index.html` with its scripts and examples alongside it.
+
+The portable page embeds the two fictional CSVs and the three local scripts. It makes no upload requests. The optional workbook, guide and [CRM setup](https://www.mosswarelabs.com/services/crm-systems/) links open the Mossware Labs site when clicked. File contents and names stay out of those links.

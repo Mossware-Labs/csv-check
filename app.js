@@ -93,3 +93,33 @@ get('compare').onclick = async () => {
     comparison.textContent = error.message
   }
 }
+
+// Keep the fictional exercise independent of the visitor's file selections.
+const corrections = ['wrong','missing','blank'].map(get)
+function exerciseCSV(){
+  const source = 'Deal key,Contact key\nD-81,C-15\nD-82,C-15\nD-83,C-06\nD-84,\n'
+  const exported = 'Deal key,Contact key\nD-83,\nD-81,C-15\nD-84,C-13\nD-82,C-71\n'
+  const [wrong, missing, blank] = corrections
+  return [
+    blank.checked ? source.replace('D-84,','D-84,C-13') : source,
+    exported.replace('C-71',wrong.checked ? 'C-15' : 'C-71')
+      .replace('D-83,',missing.checked ? 'D-83,C-06' : 'D-83,')
+  ]
+}
+function updateScore(){
+  const {retained, source, errors} = compareLinks(...exerciseCSV())
+  get('score').textContent = retained+' of '+source+' buyer links match. '+
+    (errors.length ? errors.length+(errors.length===1?' issue remains.':' issues remain.') : 'All four match by deal key, even in a different row order.')
+}
+for (const field of corrections) field.onchange=updateScore
+get('trySample').onclick=()=>{
+  const exercise = get('exercise')
+  exercise.hidden=!exercise.hidden
+  get('trySample').setAttribute('aria-expanded',String(!exercise.hidden))
+  get('trySample').textContent = exercise.hidden ? 'Check the example' : 'Hide example'
+  if(!exercise.hidden) updateScore()
+}
+get('restart').onclick=()=>{
+  for (const field of corrections) field.checked=false
+  updateScore()
+}
